@@ -1,0 +1,10 @@
+{
+  "name": "SpendSense",
+  "short_name": "SpendSense",
+  "description": "Understand your money. Control your future.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#080c14",
+  "theme_color": "#080c14",
+  "icons": []
+}
