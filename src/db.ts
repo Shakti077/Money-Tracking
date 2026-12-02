@@ -21,6 +21,7 @@ export const defaultCategories: Category[] = [
   { id: 'freelance', name: 'Freelance', type: 'income', color: '#22d3ee', icon: 'laptop' },
   { id: 'business', name: 'Business', type: 'income', color: '#60a5fa', icon: 'store' },
   { id: 'investment', name: 'Investment Income', type: 'income', color: '#a78bfa', icon: 'trending-up' },
+  { id: 'money-received', name: 'Money received', type: 'income', color: '#10b981', icon: 'plus-circle' },
   { id: 'gift', name: 'Gift', type: 'income', color: '#f472b6', icon: 'gift' },
   { id: 'other-income', name: 'Other Income', type: 'income', color: '#94a3b8', icon: 'plus-circle' },
 ]
