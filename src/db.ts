@@ -5,6 +5,7 @@ export const defaultCategories: Category[] = [
   { id: 'groceries', name: 'Groceries', type: 'expense', color: '#34d399', icon: 'shopping-basket' },
   { id: 'shopping', name: 'Shopping', type: 'expense', color: '#a78bfa', icon: 'shopping-bag' },
   { id: 'transport', name: 'Transportation', type: 'expense', color: '#60a5fa', icon: 'car' },
+  { id: 'fuel', name: 'Fuel', type: 'expense', color: '#f97316', icon: 'car' },
   { id: 'rent', name: 'Rent', type: 'expense', color: '#f59e0b', icon: 'house' },
   { id: 'utilities', name: 'Utilities', type: 'expense', color: '#fb7185', icon: 'zap' },
   { id: 'health', name: 'Healthcare', type: 'expense', color: '#2dd4bf', icon: 'heart-pulse' },
