@@ -1,6 +1,6 @@
-# SpendSense
+# Money-Tracking
 
-A personal finance application built with React, TypeScript, Vite, Firebase Authentication, Cloud Firestore, Recharts, and Lucide. Phone OTP verifies an account once at signup; subsequent sign-ins use the account username and password. Financial records are stored in Firestore under each Firebase user's ID.
+SpendSense is a personal finance application built with React, TypeScript, Vite, Firebase Authentication, Cloud Firestore, Recharts, and Lucide. Phone OTP verifies an account once at signup; subsequent sign-ins use the account username and password. Financial records are stored in Firestore under each Firebase user's ID.
 
 ## Development
 
