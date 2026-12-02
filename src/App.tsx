@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { type ConfirmationResult, type RecaptchaVerifier, type User } from 'firebase/auth'
+import { useEffect, useState } from 'react'
+import { type User } from 'firebase/auth'
 import {
   AreaChart, Area, BarChart, Bar, Cell, PieChart, Pie, Tooltip as ChartTooltip,
   XAxis, YAxis, CartesianGrid, ResponsiveContainer,
@@ -11,7 +11,7 @@ import {
   ChevronRight,   BellRing, LogOut,
 } from 'lucide-react'
 import { ensureDefaults, saveSettings } from './data'
-import { beginPhoneSignup, finishPhoneSignup, loginWithUsername, logout, normalizeUsername, subscribeToAuth } from './auth'
+import { loginWithUsername, logout, registerWithUsername, subscribeToAuth } from './auth'
 import { isFirebaseConfigured } from './firebase'
 import { useUserCollection, useUserSettings, userStore } from './store'
 import type { Bill, Budget, Category, SavingsGoal, Settings, Transaction } from './types'
@@ -30,7 +30,7 @@ function showError(error: unknown) {
   const message = error instanceof Error ? error.message : 'Something went wrong. Please try again.'
   window.alert(message)
 }
-function userLabel(user: User) { return user.displayName || user.phoneNumber || 'Account' }
+function userLabel(user: User) { return user.displayName || user.email?.split('@')[0] || 'Account' }
 
 function App() {
   const [user, setUser] = useState<User | null>(null)
@@ -69,34 +69,24 @@ function FirebaseSetup() {
     <div className="onboard-copy"><p className="eyebrow">One-time project setup</p><h1>Connect Firebase</h1><p>Create a Firebase project so users can securely sign in and access only their own records.</p></div>
     <ol className="setup-steps">
       <li>Create a project at <a href="https://console.firebase.google.com/" target="_blank" rel="noreferrer">Firebase Console</a> and add a Web app.</li>
-      <li>In <b>Authentication → Sign-in method</b>, enable <b>Phone</b> and <b>Email/Password</b>. Add your hosting domain to authorized domains.</li>
+      <li>In <b>Authentication → Sign-in method</b>, enable <b>Email/Password</b>. Add your hosting domain to authorized domains.</li>
       <li>Create a <b>Cloud Firestore</b> database. Publish the provided <code>firestore.rules</code> rules.</li>
       <li>Copy <code>.env.example</code> to <code>.env.local</code>, fill in the Web app config values, then restart the app.</li>
     </ol>
-    <p className="privacy"><ShieldCheck size={15}/> SMS verification is only for account creation. Firebase may require billing for phone authentication.</p>
+    <p className="privacy"><ShieldCheck size={15}/> Sign in securely with a username and password. No phone verification is used.</p>
   </section></div>
 }
 
 function AuthScreen({ error: startupError }: { error: string }) {
   const [mode, setMode] = useState<'login' | 'signup'>('signup')
-  const [stage, setStage] = useState<'details' | 'otp'>('details')
   const [username, setUsername] = useState('')
-  const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
-  const [otp, setOtp] = useState('')
-  const [confirmation, setConfirmation] = useState<ConfirmationResult | null>(null)
-  const [verifier, setVerifier] = useState<RecaptchaVerifier | null>(null)
   const [error, setError] = useState(startupError)
   const [busy, setBusy] = useState(false)
-  const recaptchaRef = useRef<HTMLDivElement>(null)
 
   const switchMode = (next: 'login' | 'signup') => {
     setMode(next)
-    setStage('details')
     setError('')
-    setConfirmation(null)
-    if (verifier) void verifier.clear()
-    setVerifier(null)
   }
 
   const submit = async (event: React.FormEvent) => {
@@ -106,20 +96,8 @@ function AuthScreen({ error: startupError }: { error: string }) {
     try {
       if (mode === 'login') {
         await loginWithUsername(username, password)
-        return
-      }
-      if (stage === 'details') {
-        normalizeUsername(username)
-        if (password.length < 8) throw new Error('Use a password with at least 8 characters.')
-        if (!recaptchaRef.current) throw new Error('Phone verification could not start. Refresh and try again.')
-        const result = await beginPhoneSignup(phone, recaptchaRef.current)
-        setConfirmation(result.confirmation)
-        setVerifier(result.verifier)
-        setStage('otp')
       } else {
-        if (!confirmation) throw new Error('Request a new verification code and try again.')
-        await finishPhoneSignup(confirmation, otp, username, password)
-        if (verifier) await verifier.clear()
+        await registerWithUsername(username, password)
       }
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Unable to continue. Please try again.')
@@ -130,18 +108,14 @@ function AuthScreen({ error: startupError }: { error: string }) {
 
   return <div className="onboarding"><div className="onboard-orb"/><section className="onboard-card auth-card">
     <div className="brand large"><span className="brand-mark">S</span><span><b>Spend</b>Sense</span></div>
-    <div className="onboard-copy"><p className="eyebrow">Private financial workspace</p><h1>{mode === 'signup' ? 'Create your account' : 'Welcome back'}</h1><p>{mode === 'signup' ? 'Verify your mobile once, then sign in with your username and password.' : 'Sign in to see your personal financial data.'}</p></div>
+    <div className="onboard-copy"><p className="eyebrow">Private financial workspace</p><h1>{mode === 'signup' ? 'Create your account' : 'Welcome back'}</h1><p>{mode === 'signup' ? 'Create an account with a username and password. No phone number or OTP needed.' : 'Sign in to see your personal financial data.'}</p></div>
     <div className="auth-toggle"><button className={mode==='signup'?'selected':''} onClick={()=>switchMode('signup')}>Create account</button><button className={mode==='login'?'selected':''} onClick={()=>switchMode('login')}>Sign in</button></div>
     <form onSubmit={submit} className="auth-form">
       <label className="field">Username<input autoComplete="username" value={username} onChange={e=>setUsername(e.target.value)} minLength={3} maxLength={24} required placeholder="3–24 letters, numbers, . or _"/></label>
-      {mode==='signup'&&stage==='details'&&<label className="field">Mobile number<input type="tel" autoComplete="tel" value={phone} onChange={e=>setPhone(e.target.value)} required placeholder="+919876543210"/><small className="field-hint">Include + and your country code.</small></label>}
-      {mode==='signup'&&stage==='otp'&&<label className="field">SMS verification code<input autoComplete="one-time-code" inputMode="numeric" value={otp} onChange={e=>setOtp(e.target.value)} required minLength={6} maxLength={6} placeholder="6-digit code"/></label>}
       <label className="field">Password<input type="password" autoComplete={mode==='signup'?'new-password':'current-password'} value={password} onChange={e=>setPassword(e.target.value)} required minLength={8} placeholder="At least 8 characters"/></label>
       {error&&<p className="form-error" role="alert">{error}</p>}
-      <button className="primary onboard-button" type="submit" disabled={busy}>{busy?'Please wait…':mode==='login'?'Sign in':stage==='otp'?'Verify & create account':'Send verification code'} <ChevronRight size={18}/></button>
+      <button className="primary onboard-button" type="submit" disabled={busy}>{busy?'Please wait…':mode==='login'?'Sign in':'Create account'} <ChevronRight size={18}/></button>
     </form>
-    {stage==='otp'&&<button className="text-button" onClick={()=>switchMode('signup')} disabled={busy}>Use another number</button>}
-    <div ref={recaptchaRef} id="firebase-recaptcha"/>
     <p className="privacy"><ShieldCheck size={15}/> Your financial records are private to your account.</p>
   </section></div>
 }

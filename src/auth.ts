@@ -1,12 +1,8 @@
 import {
-  EmailAuthProvider,
-  RecaptchaVerifier,
-  linkWithCredential,
+  createUserWithEmailAndPassword,
   onAuthStateChanged,
   signInWithEmailAndPassword,
-  signInWithPhoneNumber,
   signOut,
-  type ConfirmationResult,
   type User,
 } from 'firebase/auth'
 import { doc, setDoc } from 'firebase/firestore'
@@ -32,46 +28,22 @@ function usernameEmail(username: string) {
   return `${normalizeUsername(username)}@${EMAIL_DOMAIN}`
 }
 
-export async function beginPhoneSignup(phone: string, recaptchaContainer: HTMLElement) {
-  const { auth: currentAuth } = requireFirebase()
-  const normalizedPhone = phone.replace(/[\s()-]/g, '')
-  if (!/^\+[1-9]\d{7,14}$/.test(normalizedPhone)) {
-    throw new Error('Enter a valid phone number in international format, including the country code (for example, +919876543210).')
-  }
-
-  const verifier = new RecaptchaVerifier(currentAuth, recaptchaContainer, { size: 'invisible' })
-  try {
-    const confirmation = await signInWithPhoneNumber(currentAuth, normalizedPhone, verifier)
-    return { confirmation, verifier }
-  } catch (error) {
-    await verifier.clear()
-    throw error
-  }
-}
-
-export async function finishPhoneSignup(
-  confirmation: ConfirmationResult,
-  code: string,
-  username: string,
-  password: string,
-) {
+export async function registerWithUsername(username: string, password: string) {
   const { firestore: currentFirestore, auth: currentAuth } = requireFirebase()
   const normalized = normalizeUsername(username)
-  const credential = EmailAuthProvider.credential(usernameEmail(normalized), password)
-  const result = await confirmation.confirm(code.trim())
+  if (password.length < 8) throw new Error('Use a password with at least 8 characters.')
 
+  const credential = await createUserWithEmailAndPassword(currentAuth, usernameEmail(normalized), password)
   try {
-    const linked = await linkWithCredential(result.user, credential)
-    await setDoc(doc(currentFirestore, 'users', linked.user.uid, 'profile', 'account'), {
+    await setDoc(doc(currentFirestore, 'users', credential.user.uid, 'profile', 'account'), {
       username: normalized,
-      phoneNumber: linked.user.phoneNumber,
       createdAt: new Date().toISOString(),
     })
-    return linked.user
   } catch (error) {
     await signOut(currentAuth)
     throw error
   }
+  return credential.user
 }
 
 export async function loginWithUsername(username: string, password: string) {
