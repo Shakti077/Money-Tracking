@@ -1,28 +1,4 @@
-import Dexie, { type EntityTable } from 'dexie'
-import type { Bill, Budget, Category, SavingsGoal, Settings, Transaction } from './types'
-
-export class SpendSenseDB extends Dexie {
-  transactions!: EntityTable<Transaction, 'id'>
-  categories!: EntityTable<Category, 'id'>
-  budgets!: EntityTable<Budget, 'id'>
-  savingsGoals!: EntityTable<SavingsGoal, 'id'>
-  bills!: EntityTable<Bill, 'id'>
-  settings!: EntityTable<Settings, 'id'>
-
-  constructor() {
-    super('SpendSenseDB')
-    this.version(1).stores({
-      transactions: 'id, type, categoryId, date, paymentMethod',
-      categories: 'id, type, name',
-      budgets: 'id, categoryId, period',
-      savingsGoals: 'id, targetDate',
-      bills: 'id, dueDate, status',
-      settings: 'id',
-    })
-  }
-}
-
-export const db = new SpendSenseDB()
+import type { Category } from './types'
 
 export const defaultCategories: Category[] = [
   { id: 'food', name: 'Food & Dining', type: 'expense', color: '#22d3ee', icon: 'utensils' },
