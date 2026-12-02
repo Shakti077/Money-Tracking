@@ -208,14 +208,11 @@ function FinanceApp({ user: _user }: { user: User }) {
 }
 
 function Onboarding({ onDone }: { onDone: () => void }) {
-  const [balance, setBalance] = useState('')
   const [income, setIncome] = useState('')
   const [target, setTarget] = useState('')
-  const [budget, setBudget] = useState('')
-  const [currency, setCurrency] = useState('INR')
   const complete = async () => {
-    if (!balance || Number(balance) < 0) return
-    await saveSettings({ startingBalance: Number(balance), monthlyIncome: Number(income || 0), monthlySavingsTarget: Number(target || 0), monthlyBudget: Number(budget || 0), currency })
+    if (income === '' || target === '' || Number(income) < 0 || Number(target) < 0) return
+    await saveSettings({ monthlyIncome: Number(income), monthlySavingsTarget: Number(target) })
     onDone()
   }
   return (
@@ -226,14 +223,11 @@ function Onboarding({ onDone }: { onDone: () => void }) {
         <div className="onboard-copy"><p className="eyebrow">Your financial intelligence system</p><h1>Welcome to SpendSense</h1><p>Let's take control of your financial future.</p></div>
         <form onSubmit={(event) => { event.preventDefault(); void complete() }}>
         <div className="form-grid">
-          <label className="field wide">Current available money <span>Required</span><div className="money-input"><b>₹</b><input type="number" value={balance} onChange={e => setBalance(e.target.value)} placeholder="50,000"/></div></label>
-          <label className="field">Monthly salary <span>Required</span><input type="number" min="0" step="0.01" value={income} onChange={e => setIncome(e.target.value)} placeholder="0" required/></label>
-          <label className="field">Monthly savings target <span>Required</span><input type="number" min="0" step="0.01" value={target} onChange={e => setTarget(e.target.value)} placeholder="0" required/></label>
-          <label className="field">Monthly spending budget <span>Optional</span><input type="number" value={budget} onChange={e => setBudget(e.target.value)} placeholder="0"/></label>
-          <label className="field">Preferred currency<select value={currency} onChange={e => setCurrency(e.target.value)}><option value="INR">INR ₹</option><option value="USD">USD $</option><option value="EUR">EUR €</option></select></label>
+          <label className="field">Monthly in-hand salary <span>Required</span><div className="money-input"><b>₹</b><input type="number" min="0" step="0.01" value={income} onChange={e => setIncome(e.target.value)} placeholder="0" required/></div></label>
+          <label className="field">How much do you want to save each month? <span>Required</span><div className="money-input"><b>₹</b><input type="number" min="0" step="0.01" value={target} onChange={e => setTarget(e.target.value)} placeholder="0" required/></div></label>
         </div>
-        <p className="field-hint">Salary is a planning amount. Add each salary payment or other money received as an income transaction to update your balance.</p>
-        <button type="submit" className="primary onboard-button" disabled={!balance}>Complete setup <ChevronRight size={18}/></button>
+        <p className="field-hint">Your balance starts at ₹0. Add each salary payment or other money received as an income transaction to update it.</p>
+        <button type="submit" className="primary onboard-button" disabled={!income || !target}>Complete setup <ChevronRight size={18}/></button>
         </form>
         <p className="privacy"><ShieldCheck size={15}/> Your data stays private in this browser.</p>
       </div>
@@ -363,7 +357,7 @@ function SettingsPage({settings}:{settings:Settings}) {
   const importJSON=async(e:React.ChangeEvent<HTMLInputElement>)=>{const file=e.target.files?.[0];if(!file)return;try{const data=JSON.parse(await file.text());await userStore.importBackup(data);window.location.reload()}catch(error){showError(error)}}
   const reset=async()=>{if(confirm('Delete all SpendSense financial records for this account? This cannot be undone.')){try{await Promise.all([userStore.clear('transactions'),userStore.clear('categories'),userStore.clear('budgets'),userStore.clear('savingsGoals'),userStore.clear('bills'),userStore.deleteSettings()]);window.location.reload()}catch(error){showError(error)}}}
   return <div className="settings-grid">
-    <section className="panel settings-card"><div className="panel-head"><div><p>Personal finance</p><h3>Financial preferences</h3></div></div><div className="form-grid"><label className="field">Monthly salary<input type="number" min="0" value={values.monthlyIncome} onChange={e=>update('monthlyIncome',Number(e.target.value))}/></label><label className="field">Monthly savings target<input type="number" min="0" value={values.monthlySavingsTarget} onChange={e=>update('monthlySavingsTarget',Number(e.target.value))}/></label><label className="field">Monthly budget<input type="number" min="0" value={values.monthlyBudget} onChange={e=>update('monthlyBudget',Number(e.target.value))}/></label><label className="field">Minimum reserve<input type="number" min="0" value={values.minimumBalanceReserve} onChange={e=>update('minimumBalanceReserve',Number(e.target.value))}/></label><label className="field">Currency<select value={values.currency} onChange={e=>update('currency',e.target.value)}><option value="INR">INR ₹</option><option value="USD">USD $</option><option value="EUR">EUR €</option></select></label></div><button className="primary" onClick={save}>Save preferences</button></section>
+    <section className="panel settings-card"><div className="panel-head"><div><p>Personal finance</p><h3>Financial preferences</h3></div></div><div className="form-grid"><label className="field">Monthly in-hand salary<div className="money-input"><b>₹</b><input type="number" min="0" step="0.01" value={values.monthlyIncome} onChange={e=>update('monthlyIncome',Number(e.target.value))}/></div></label><label className="field">Monthly savings target<div className="money-input"><b>₹</b><input type="number" min="0" step="0.01" value={values.monthlySavingsTarget} onChange={e=>update('monthlySavingsTarget',Number(e.target.value))}/></div></label></div><button className="primary" onClick={save}>Save preferences</button></section>
     <section className="panel settings-card"><div className="panel-head"><div><p>Privacy & data</p><h3>Backup and export</h3></div></div><div className="data-actions"><button onClick={exportCSV}><Download size={17}/> Export transactions CSV</button><button onClick={exportJSON}><Download size={17}/> Download JSON backup</button><label className="import-button"><Upload size={17}/> Restore JSON backup<input type="file" accept=".json,application/json" onChange={importJSON}/></label><button className="danger" onClick={reset}><Trash2 size={17}/> Reset all data</button></div><p className="privacy"><ShieldCheck size={15}/> Your financial data remains in this browser and is never sent to a server.</p></section>
   </div>
 }

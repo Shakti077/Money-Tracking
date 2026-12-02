@@ -2,7 +2,7 @@
 
 SpendSense is a personal finance application built with React, TypeScript, Vite, Firebase Authentication, Cloud Firestore, Recharts, and Lucide. Users create accounts and sign in with a username and password; no phone number or OTP is required. Financial records are stored in Firestore under each Firebase user's ID.
 
-Onboarding collects your current balance, monthly salary, and monthly savings target. Salary is a planning amount; record each salary payment or other money received as an income transaction to increase your balance.
+Onboarding and Financial preferences ask only for monthly in-hand salary and monthly savings target. New accounts start with a zero balance; record each salary payment or other money received as an income transaction to increase it.
 
 ## Development
 
