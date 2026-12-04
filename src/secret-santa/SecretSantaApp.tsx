@@ -31,6 +31,9 @@ function initials(name: string) {
 }
 
 function errorText(error: unknown) {
+  if (error && typeof error === 'object' && 'code' in error && error.code === 'auth/invalid-credential') {
+    return 'Employee ID or password is incorrect. Check your Secret Santa login; if you forgot the password, ask an organizer to reset it.'
+  }
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.'
 }
 

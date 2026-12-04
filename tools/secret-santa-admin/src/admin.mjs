@@ -2,6 +2,7 @@ import { applicationDefault, initializeApp } from 'firebase-admin/app'
 import { getAuth } from 'firebase-admin/auth'
 import { FieldValue, getFirestore } from 'firebase-admin/firestore'
 import { createDerangement } from './assignments.mjs'
+import { promptNewPassword } from './password-prompt.mjs'
 
 const employeeEmailDomain = 'secret-santa.accounts.spendsense.app'
 const employeeIdPattern = /^[a-zA-Z0-9][a-zA-Z0-9._-]{1,31}$/
@@ -11,6 +12,7 @@ function usage() {
     'Usage:',
     '  npm run admin -- --project <firebase-project-id> grant-admin <employee-id>',
     '  npm run admin -- --project <firebase-project-id> generate <admin-employee-id>',
+    '  npm run admin -- --project <firebase-project-id> reset-password <admin-employee-id> <employee-id>',
     '',
     'Authenticate this trusted computer with Firebase Admin credentials before running a command.',
   ].join('\n')
@@ -27,9 +29,19 @@ function parseArgs(args) {
   if (projectFlag < 0 || !args[projectFlag + 1]) throw new Error(usage())
   const projectId = args[projectFlag + 1]
   const commandArgs = args.filter((_, index) => index !== projectFlag && index !== projectFlag + 1)
-  const [command, employeeId] = commandArgs
-  if (!['grant-admin', 'generate'].includes(command) || !employeeId) throw new Error(usage())
-  return { projectId, command, employeeId: normalizeEmployeeId(employeeId) }
+  const [command, employeeId, targetEmployeeId] = commandArgs
+  if (command === 'reset-password' && commandArgs.length === 3 && employeeId && targetEmployeeId) {
+    return {
+      projectId,
+      command,
+      employeeId: normalizeEmployeeId(employeeId),
+      targetEmployeeId: normalizeEmployeeId(targetEmployeeId),
+    }
+  }
+  if (['grant-admin', 'generate'].includes(command) && commandArgs.length === 2 && employeeId) {
+    return { projectId, command, employeeId: normalizeEmployeeId(employeeId) }
+  }
+  throw new Error(usage())
 }
 
 async function findUserByEmployeeId(auth, employeeId) {
@@ -97,14 +109,31 @@ async function generateAssignments(auth, firestore, adminEmployeeId) {
   console.log('Secret Santa assignments were generated once and locked.')
 }
 
+async function resetPassword(auth, firestore, adminEmployeeId, employeeId) {
+  const adminUser = await findUserByEmployeeId(auth, adminEmployeeId)
+  if (adminUser.customClaims?.secretSantaAdmin !== true) {
+    throw new Error(`Employee ID "${adminEmployeeId}" is not authorized as a Secret Santa admin.`)
+  }
+
+  const user = await findUserByEmployeeId(auth, employeeId)
+  const participant = await firestore.collection('secretSantaParticipants').doc(user.uid).get()
+  if (!participant.exists) throw new Error('The account has no registered Secret Santa participant profile.')
+
+  const password = await promptNewPassword(employeeId)
+  await auth.updateUser(user.uid, { password })
+  await auth.revokeRefreshTokens(user.uid)
+  console.log(`Password reset for Employee ID "${employeeId}". The user can now sign in with the new password.`)
+}
+
 async function main() {
-  const { projectId, command, employeeId } = parseArgs(process.argv.slice(2))
+  const { projectId, command, employeeId, targetEmployeeId } = parseArgs(process.argv.slice(2))
   const app = initializeApp({ credential: applicationDefault(), projectId })
   const auth = getAuth(app)
   const firestore = getFirestore(app)
 
   if (command === 'grant-admin') await grantAdmin(auth, firestore, employeeId)
-  else await generateAssignments(auth, firestore, employeeId)
+  else if (command === 'generate') await generateAssignments(auth, firestore, employeeId)
+  else await resetPassword(auth, firestore, employeeId, targetEmployeeId)
 }
 
 main().catch(error => {

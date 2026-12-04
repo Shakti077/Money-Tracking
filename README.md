@@ -52,6 +52,14 @@ The Spark-compatible version uses Firebase Authentication and dedicated Firestor
    ```
 
    The organizer must sign out and back in to refresh the admin claim. The **Admin Dashboard** then shows participant count and draw status.
+
+   An authorized organizer can reset a participant password from the trusted terminal if needed:
+
+   ```bash
+   npm --prefix tools/secret-santa-admin run admin -- --project YOUR_EXISTING_PROJECT_ID reset-password ADMIN_EMPLOYEE_ID EMPLOYEE_ID
+   ```
+
+   The command verifies the organizer's admin claim, prompts twice without echoing the password, and revokes existing sessions. Never pass passwords as command-line arguments or share them in chat.
 5. After registration is complete, generate the draw once from that trusted computer:
 
    ```bash

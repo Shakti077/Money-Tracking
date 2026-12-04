@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "admin": "node src/admin.mjs",
-    "test": "node --test src/assignments.test.mjs",
+    "test": "node --test src/assignments.test.mjs src/password.test.mjs",
     "test:rules": "node --test src/rules.test.mjs"
   },
   "dependencies": {
