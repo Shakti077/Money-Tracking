@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   ArrowLeft, ArrowRight, Gift, House, LayoutDashboard, LogOut, Plus, ShieldCheck,
   Snowflake, Trash2, Users, UserRound, Pencil, Check,
@@ -41,6 +41,7 @@ export function SecretSantaApp() {
   const [user, setUser] = useState<User | null>(null)
   const [authReady, setAuthReady] = useState(!isSecretSantaConfigured)
   const [authError, setAuthError] = useState('')
+  const registrationPending = useRef(false)
 
   useEffect(() => {
     if (!isSecretSantaConfigured) return
@@ -49,6 +50,7 @@ export function SecretSantaApp() {
     void Promise.resolve().then(() => {
       if (!active) return
       unsubscribe = subscribeToSantaAuth(current => {
+        if (registrationPending.current) return
         setUser(current)
         setAuthReady(true)
         setAuthError('')
@@ -69,7 +71,16 @@ export function SecretSantaApp() {
 
   if (!isSecretSantaConfigured) return <SecretSantaSetup />
   if (!authReady) return <div className="santa-loading"><Snowflake className="santa-spin" /> Preparing your exchange…</div>
-  if (!user) return <SecretSantaAuth error={authError} />
+  if (!user) return (
+    <SecretSantaAuth
+      error={authError}
+      onRegistrationPendingChange={pending => { registrationPending.current = pending }}
+      onRegistrationSuccess={registeredUser => {
+        registrationPending.current = false
+        setUser(registeredUser)
+      }}
+    />
+  )
   return <SecretSantaWorkspace user={user} />
 }
 
@@ -93,7 +104,15 @@ function SecretSantaSetup() {
   )
 }
 
-function SecretSantaAuth({ error: startupError }: { error: string }) {
+function SecretSantaAuth({
+  error: startupError,
+  onRegistrationPendingChange,
+  onRegistrationSuccess,
+}: {
+  error: string
+  onRegistrationPendingChange: (pending: boolean) => void
+  onRegistrationSuccess: (user: User) => void
+}) {
   const [mode, setMode] = useState<'signup' | 'login'>('signup')
   const [employeeId, setEmployeeId] = useState('')
   const [fullName, setFullName] = useState('')
@@ -106,9 +125,12 @@ function SecretSantaAuth({ error: startupError }: { error: string }) {
     event.preventDefault()
     setError('')
     setBusy(true)
+    const registering = mode === 'signup'
+    let registeredUser: User | null = null
+    if (registering) onRegistrationPendingChange(true)
     try {
-      if (mode === 'signup') {
-        await registerParticipant(employeeId, fullName, password, confirmPassword)
+      if (registering) {
+        registeredUser = await registerParticipant(employeeId, fullName, password, confirmPassword)
       } else {
         await loginParticipant(employeeId, password)
       }
@@ -116,6 +138,10 @@ function SecretSantaAuth({ error: startupError }: { error: string }) {
       setError(errorText(reason))
     } finally {
       setBusy(false)
+      if (registering) {
+        onRegistrationPendingChange(false)
+        if (registeredUser) onRegistrationSuccess(registeredUser)
+      }
     }
   }
 
