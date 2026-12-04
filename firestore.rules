@@ -1,8 +1,103 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function santaSignedIn() {
+      return request.auth != null;
+    }
+
+    function santaDrawIsOpen() {
+      let configPath = /databases/$(database)/documents/secretSantaSettings/public;
+      return !exists(configPath) || get(configPath).data.assignmentStatus != 'generated';
+    }
+
+    function validWishlistItem(wishlist, index) {
+      return wishlist.size() <= index
+        || (wishlist[index] is string && wishlist[index].size() >= 1 && wishlist[index].size() <= 160);
+    }
+
+    function validWishlist(wishlist) {
+      return wishlist is list
+        && wishlist.size() <= 20
+        && validWishlistItem(wishlist, 0)
+        && validWishlistItem(wishlist, 1)
+        && validWishlistItem(wishlist, 2)
+        && validWishlistItem(wishlist, 3)
+        && validWishlistItem(wishlist, 4)
+        && validWishlistItem(wishlist, 5)
+        && validWishlistItem(wishlist, 6)
+        && validWishlistItem(wishlist, 7)
+        && validWishlistItem(wishlist, 8)
+        && validWishlistItem(wishlist, 9)
+        && validWishlistItem(wishlist, 10)
+        && validWishlistItem(wishlist, 11)
+        && validWishlistItem(wishlist, 12)
+        && validWishlistItem(wishlist, 13)
+        && validWishlistItem(wishlist, 14)
+        && validWishlistItem(wishlist, 15)
+        && validWishlistItem(wishlist, 16)
+        && validWishlistItem(wishlist, 17)
+        && validWishlistItem(wishlist, 18)
+        && validWishlistItem(wishlist, 19);
+    }
+
+    function validParticipant(data) {
+      return data.keys().hasAll(['employeeId', 'fullName', 'wishlist', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['employeeId', 'fullName', 'wishlist', 'createdAt', 'updatedAt'])
+        && data.employeeId is string
+        && data.employeeId.matches('^[a-z0-9][a-z0-9._-]{1,31}$')
+        && data.employeeId.size() >= 2
+        && data.employeeId.size() <= 32
+        && request.auth.token.email == data.employeeId + '@secret-santa.accounts.spendsense.app'
+        && data.fullName is string
+        && data.fullName.size() >= 2
+        && data.fullName.size() <= 80
+        && validWishlist(data.wishlist);
+    }
+
     match /users/{userId}/{document=**} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    match /secretSantaEmployeeIds/{employeeId} {
+      allow read: if false;
+      allow create: if santaSignedIn()
+        && santaDrawIsOpen()
+        && request.resource.data.keys().hasOnly(['uid', 'employeeId', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.employeeId == employeeId
+        && request.auth.token.email == employeeId + '@secret-santa.accounts.spendsense.app'
+        && request.resource.data.createdAt == request.time
+        && getAfter(/databases/$(database)/documents/secretSantaParticipants/$(request.auth.uid)).data.employeeId == employeeId;
+      allow update, delete: if false;
+    }
+
+    match /secretSantaParticipants/{participantUid} {
+      allow read: if santaSignedIn();
+      allow create: if santaSignedIn()
+        && santaDrawIsOpen()
+        && request.auth.uid == participantUid
+        && validParticipant(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && getAfter(/databases/$(database)/documents/secretSantaEmployeeIds/$(request.resource.data.employeeId)).data.uid == request.auth.uid;
+      allow update: if santaSignedIn()
+        && request.auth.uid == participantUid
+        && validParticipant(request.resource.data)
+        && request.resource.data.employeeId == resource.data.employeeId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fullName', 'wishlist', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /secretSantaSettings/public {
+      allow read: if santaSignedIn();
+      allow write: if false;
+    }
+
+    match /secretSantaAssignments/{giverUid} {
+      allow get: if santaSignedIn() && request.auth.uid == giverUid;
+      allow list, write: if false;
     }
   }
 }

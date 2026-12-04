@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { type User } from 'firebase/auth'
+import { Link } from 'react-router-dom'
 import {
   AreaChart, Area, BarChart, Bar, Cell, PieChart, Pie, Tooltip as ChartTooltip,
   XAxis, YAxis, CartesianGrid, ResponsiveContainer,
@@ -8,7 +9,7 @@ import {
   LayoutDashboard, ReceiptText, ChartNoAxesCombined, WalletCards, PiggyBank,
   Lightbulb, Settings as SettingsIcon, Plus, Search, ArrowUpRight, ArrowDownRight,
   CalendarDays, X, Trash2, Pencil, Download, Upload, ShieldCheck,
-  ChevronRight,   BellRing, LogOut,
+  ChevronRight,   BellRing, LogOut, House,
 } from 'lucide-react'
 import { ensureDefaults, saveSettings } from './data'
 import { loginWithUsername, logout, registerWithUsername, subscribeToAuth } from './auth'
@@ -180,6 +181,7 @@ function FinanceApp({ user: _user }: { user: User }) {
         <header className="topbar">
           <div><p className="eyebrow">Financial command center</p><h1>{page}</h1></div>
           <div className="top-actions">
+            <Link to="/" className="signout-top"><House size={16}/> Home</Link>
             <button className="icon-button" aria-label="Notifications"><BellRing size={18}/></button>
             <button className="primary" onClick={() => { setEditing(null); setTransactionOpen(true) }}><Plus size={18}/> Add Transaction</button>
             <button className="signout-top" onClick={() => void logout().catch(showError)}><LogOut size={16}/> Sign out</button>
