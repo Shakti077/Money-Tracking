@@ -46,8 +46,7 @@ export async function registerParticipant(
   if (password !== confirmPassword) throw new Error('Passwords do not match.')
 
   const credential = await createUserWithEmailAndPassword(auth, employeeLoginEmail(normalizedId), password)
-  const participant: SantaParticipant = {
-    uid: credential.user.uid,
+  const participant: Omit<SantaParticipant, 'uid'> = {
     employeeId: normalizedId,
     fullName: normalizedName,
     wishlist: [],
